@@ -1,0 +1,22 @@
+# OFF by one flaw overwrite the saved RBP of store_record
+* Since saved RBP is corrupted and could be controlled, we can set its low byte to any value 0x00-0xff
+
+## What happens if we control the byte at 0x7fffffffe2 (LSB of saved RBP)
+* `leave` runs `mov rsp, rbp ; pop rbp` -> the corrupted saved RBP is popped into RBP, so RBP now points to an attacker-shifted address (same page, low byte 0x00-0xff away)
+
+For example:
+    if 0x00007fffffffe2[40] LSB is altered to 40 ->  
+    mov rsp, rbp ---> made rsp become 0x00007fffffffe240 first  
+    pop rbp ---> made the rsp become 0x00007fffffffe248  
+    popped means mov the value store at 0x00007fffffffe240 into rbp and rsp+8.  
+
+
+* This `ret` still returns normally; the pivot is *latent* and only bites in the caller
+
+* When the caller (main) runs its own `leave`, `mov rsp, rbp` moves RSP onto our controlled address -> we have moved/pivoted the stack frame
+
+* The following `pop rbp ; ret` then reads the saved RBP and return address from memory *we* control (e.g. our input buffer)
+
+* By aiming RBP so that RBP+8 lands on a fake return address, the outer `ret` jumps to code of our choice (ret2win / shellcode / ROP chain) -> RIP hijack and flag
+
+* Reliability caveat: only the low byte is controlled, so the pivot target must sit within the same 0x100 window and the buffer address should be fairly stable (no/weak ASLR)

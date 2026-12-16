@@ -185,20 +185,3 @@ authoritative for this lab). Each flag is the password for the *next* level.
 | 08    | `l3w1pdvtlapo1nmo8uttd1m0pen4iiuk`   |
 | 09    | `kl9th7ox72218n3jlf554eymtlaynogo`   |
 | 10    | `6lhi9nnjkxeye0p1jh1qniao8e89f4mq`   |
-
----
-
-## Status / known issues
-
-Structure is subject-compliant: `level00`–`level10`, each with a `flag` file and a
-`resources/` folder, and no binary files in the repo. Remaining gaps before the
-mandatory part is "PERFECT":
-
-- **`level06/resources/lv06sol.py`** has two bugs: it ends with `pp.interactive()`
-  (`pp` is undefined — should be `p`), and it requires an undocumented `CMD=`
-  argument (`p.sendline(args.CMD.encode())`). It will raise before giving a shell.
-- All level 03–10 scripts hardcode `libc_base1 = 0x7ffff7c00000` and gadget
-  offsets, so they **require ASLR to be disabled** and the exact lab libc.
-- Two cruft files remain in the tree and should be removed for a clean submission:
-  `.gdb_history` and `level00/.lv00sol.py.swp` (a leftover Vim swap file).
-- **Bonus** (`bonus01`–`bonus05`): no `bonusNN/` folders or PoCs exist yet. Bonus is only assessed if the mandatory part is perfect.

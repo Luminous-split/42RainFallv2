@@ -30,8 +30,8 @@ levelNN/
 | Level | Binary        | Protections (relevant)      | Vulnerability → Technique                                            |
 |-------|---------------|-----------------------------|----------------------------------------------------------------------|
 | 00    | `case`        | Exec stack, ASLR off        | Shellcode injection via `jmp rsp` trampoline                         |
-| 01    | *(n/a)*       | —                           | *No PoC in this tree (see "Status")*                                |
-| 02    | *(n/a)*       | —                           | *No PoC in this tree (see "Status")*                                |
+| 01    | `ono`         | NX, no PIE                  | Stack buffer overflow → return to win/target function               |
+| 02    | `dixie`       | Exec stack, weak/no ASLR    | Off-by-one saved-`rbp` overwrite → stack pivot → injected shellcode  |
 | 03    | `armitage`    | NX, no PIE                  | Stack buffer overflow → ret2libc ROP (`setresuid` + one-gadget)     |
 | 04    | `riviera`     | NX, no PIE                  | Format-string write → ROP (needs saved-`rbp` byte brute force)      |
 | 05    | `wintermute`  | NX, no PIE                  | Stack overflow + stack pivot → ROP                                  |
@@ -108,6 +108,21 @@ leak or guess a stack address. 88 bytes fill the buffer and saved `rbp`, the
 return address becomes `jmp rsp`, and execution falls straight into the inline
 `setresuid` + `execve("/bin//sh")` shellcode placed right after it.
 
+### level01 — `ono`
+Straight stack buffer overflow. 72 bytes fill the buffer and saved `rbp`, then the
+saved return address is overwritten with `0x401292` (a target function in the
+binary), sent after the `"[ONO-SENDAI VII] Waiting for operator ID:"` prompt. No
+shellcode or libc is needed — control is redirected into existing code.
+
+### level02 — `dixie`
+Off-by-one overflow that corrupts only the low byte of `store_record`'s saved
+`rbp`. On `leave`/`ret` the single controlled byte shifts `rbp` within the same
+`0x100` window; when `main` runs its own `leave`, the stack pivots onto the
+attacker-controlled buffer, so the outer `ret` jumps into injected shellcode
+(`setresgid`/`setresuid` + `execve("/bin//sh")`). Because only the low byte is
+controlled, the pivot target must sit in the same page and the stack address must
+be stable (no/weak ASLR). See `level02/resources/README` for the pivot walkthrough.
+
 ### level03 — `armitage`
 Plain stack overflow after the `"...yourself: "` prompt. 128+ bytes of filler
 (prefixed with a `"JOB"` tag) reach the saved return address, followed by the
@@ -179,9 +194,6 @@ Structure is subject-compliant: `level00`–`level10`, each with a `flag` file a
 `resources/` folder, and no binary files in the repo. Remaining gaps before the
 mandatory part is "PERFECT":
 
-- **Levels 01 and 02** have a `flag` but an **empty `resources/`** — no PoC is
-  checked in. The subject requires you to explain every step, so these two levels
-  need their exploit scripts added before submission.
 - **`level06/resources/lv06sol.py`** has two bugs: it ends with `pp.interactive()`
   (`pp` is undefined — should be `p`), and it requires an undocumented `CMD=`
   argument (`p.sendline(args.CMD.encode())`). It will raise before giving a shell.
